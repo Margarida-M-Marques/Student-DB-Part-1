@@ -1,0 +1,95 @@
+echo hello SQL
+psql --username=freecodecamp --dbname=postgres
+\l - ver as db existentes
+CREATE DATABASE students;
+\c students - conectar com a db
+CREATE TABLE students();
+CREATE TABLE majors();
+CREATE TABLE courses();
+CREATE TABLE majors_courses();
+\d
+ALTER TABLE students ADD COLUMN student_id SERIAL PRIMARY KEY; - adicionar coluna e torna-la primary key
+ALTER TABLE students ADD COLUMN first_name VARCHAR(50) NOT NULL;
+ALTER TABLE students ADD COLUMN last_name VARCHAR(50) NOT NULL;
+ALTER TABLE students ADD COLUMN major_id INT;
+ALTER TABLE students ADD COLUMN gpa NUMERIC(2,1);
+\d students
+ALTER TABLE majors ADD COLUMN major_id SERIAL PRIMARY KEY;
+ALTER TABLE majors ADD COLUMN major VARCHAR(50) NOT NULL;
+\d majors
+ALTER TABLE students ADD FOREIGN KEY(major_id) REFERENCES majors(major_id);
+ALTER TABLE courses ADD COLUMN course_id SERIAL PRIMARY KEY;
+ALTER TABLE courses ADD COLUMN course VARCHAR(100) NOT NULL;
+\d courses
+ALTER TABLE majors_courses ADD COLUMN major_id INT;
+ALTER TABLE majors_courses ADD FOREIGN KEY(major_id) REFERENCES majors(major_id);
+ALTER TABLE majors_courses ADD COLUMN course_id INT;
+ALTER TABLE majors_courses ADD FOREIGN KEY(course_id) REFERENCES courses(course_id);
+\d majors_courses
+ALTER TABLE majors_courses ADD PRIMARY KEY(major_id, course_id);
+\d majors_courses
+\d
+INSERT INTO majors(major) VALUES('Database Administration');
+SELECT * FROM majors;
+INSERT INTO courses(course) VALUES('Data Structures and Algorithms');
+SELECT * FROM courses;
+INSERT INTO majors_courses(major_id, course_id) VALUES(1, 1);
+SELECT * FROM majors_courses;
+INSERT INTO students(first_name, last_name, major_id, gpa) VALUES('Rhea', 'Kellems' ,1,2.5);
+SELECT * FROM students;
+
+touch insert_data.sh - criar um ficheiro para inserir os dados dos ficheiros .csv na BD
+chmod +x insert_data.sh
+
+#!/bin/bash - adicionar ao inicio do ficheiro
+cat nome_ficheiro - imprime todos os dados do ficheiro
+
+cat courses.csv | while read MAJOR COURSE
+do
+  <STATEMENTS>
+done
+vai ler cada linha e para cada item separado por , vai para as variaveirs MAJOR e COURSE.
+Para cada linha só vai buscar a primeira palavra depois do inicio ou de , 
+
+IFS - Esta variável é utilizada para determinar os limites das palavras. Por defeito, considera espaços, tabulações e novas linhas.
+
+cat courses.csv | while IFS="," read MAJOR COURSE
+do
+  echo $MAJOR
+done
+
+Ao usar o IFS vamos buscar para cada variavel tudo depois do inicio e ate a ',' ou da ',' ate ao fim 
+
+PSQL="psql -X --username=freecodecamp --dbname=students --no-align --tuples-only -c" - Isto permitirá que consulte a sua base de dados a partir do seu script. As partes importantes são o nome de utilizador, o nome da base de dados e a opção -c, que serve para executar um único comando e sair. As restantes opções são para formatação.
+
+$($PSQL "<query_here>") - Pode consultar a sua base de dados usando a variável PSQL. O código entre parênteses será executado numa subshell, que é um processo bash separado.
+EX: MAJOR_ID=$($PSQL "SELECT major_id FROM majors WHERE major='$MAJOR'")
+
+[[ -z $MAJOR_ID ]] - verifica se a variavel MAJOR_ID esta vazia
+
+cp courses.csv courses_test.csv - faz uma copia dos dados de courses.csv para courses_test.csv
+
+TRUNCATE majors, students, majors_courses; - elimina os dados das 3 tabelas
+SELECT * FROM majors; - tabela está vazia 
+SELECT * FROM majors_courses; - tabela está vazia 
+SELECT * FROM students; - tabela está vazia 
+SELECT * FROM courses; - tem uma linha 
+TRUNCATE courses, majors_courses;
+SELECT * FROM courses; - tabela está vazia 
+
+usar if [[ $MAJOR != major ]] para nao ir buscar a primeira linha ao .csv, que é o "titulo"
+
+cp students.csv students_test.csv
+
+INSERT_STUDENT_RESULT=$($PSQL "INSERT INTO students(first_name, last_name, major_id, gpa) VALUES('$FIRST', '$LAST', $MAJOR_ID, $GPA)") 
+os que sao do tipo varchar, como é o caso de first_name e last_name, nos VALUES precisam de estar dentro de ' '
+
+\ls - ver quais os ficheiros estao na pasta
+
+apagar os ficheiros de teste:
+rm students_test.csv
+rm courses_test.csv
+
+pg_dump --help - descobrir mais sobre o pg_dump
+pg_dump --clean --create --inserts --username=freecodecamp students > students.sql - Faça o dump da base de dados para um ficheiro students.sql. 
+Isto guardará todos os comandos necessários para recriá-lo.
